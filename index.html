@@ -10,8 +10,7 @@
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-
+ <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./style.css">
   <script src="./script.js" defer></script>
 </head>
@@ -52,6 +51,7 @@
       <a href="#works">Работы</a>
       <a href="#services">Услуги</a>
       <a href="#calculator">Стоимость</a>
+      <a href="#process">Процесс</a>
       <a href="#about">О студии</a>
       <a href="#contact">Контакты</a>
     </nav>
@@ -62,32 +62,74 @@
 
   <main>
 
-    <!-- HERO -->
-    <section class="hero" id="home">
-      <div class="hero-top">
-        <span class="eyebrow">INDEPENDENT DIGITAL STUDIO</span>
-        <span class="hero-index">EST. 2026 / 001</span>
+   
+<!-- HERO -->
+<section class="hero hero-v2" id="home">
+  <div class="shooting-stars">
+  <span></span><span></span>
+  <span></span><span></span>
+  <span></span><span></span>
+  <span></span><span></span>
+</div>
+  <div class="hero-top">
+    <span class="eyebrow">INDEPENDENT DIGITAL STUDIO</span>
+    <span class="hero-index">EST. 2026 / 001</span>
+  </div>
+
+  <div class="hero-v2-content">
+    <div class="hero-v2-copy">
+      <div class="hero-status">
+        <span class="status-dot"></span>
+        DIGITAL DESIGN & DEVELOPMENT
       </div>
 
-      <div class="hero-content">
-        <p class="hero-kicker">ДИЗАЙН. ТЕХНОЛОГИИ. РЕЗУЛЬТАТ.</p>
-        <h1>Идеи обретают <span>форму.</span></h1>
-        <p class="hero-description">
-          Создаём современные сайты, которые выделяют ваш бизнес
-          и превращают идеи в цифровые продукты.
-        </p>
+      <h1>
+        Создаём<br>
+        цифровую<br>
+        <span class="hero-outline">форму.</span>
+      </h1>
 
-        <div class="hero-actions">
-          <a href="#works" class="button button-light">Смотреть проекты <span>↗</span></a>
-          <a href="#calculator" class="button button-outline">Рассчитать стоимость</a>
+      <p class="hero-description">
+        Разрабатываем сайты с характером.
+        Продуманный дизайн, современные технологии
+        и внимание к каждой детали.
+      </p>
+
+      <div class="hero-actions">
+        <a href="#works" class="button button-light">
+          Смотреть проекты <span>↗</span>
+        </a>
+        <a href="#calculator" class="button button-outline">
+          Обсудить проект
+        </a>
+      </div>
+    </div>
+
+    <div class="hero-v2-visual">
+    <div class="hero-visual-orbit orbit-one"></div>
+<div class="hero-visual-orbit orbit-two"></div>
+<div class="hero-visual-orbit orbit-three"></div>
+
+      <div class="hero-visual-object">
+        <div class="visual-object-inner">
+          <span class="visual-object-label">F / 001</span>
+          <span class="visual-object-symbol">F</span>
+          <span class="visual-object-caption">FORM STUDIO</span>
         </div>
       </div>
 
-      <div class="hero-bottom">
-        <span>SCROLL TO EXPLORE ↓</span>
-        <span>DESIGNED WITH PURPOSE</span>
       </div>
-    </section>
+
+      <div class="hero-visual-index">DESIGNED TO IMPRESS · 2026</div>
+    </div>
+  </div>
+
+  <div class="hero-bottom">
+    <span>SCROLL TO EXPLORE ↓</span>
+    <span>DESIGNED WITH PURPOSE</span>
+  </div>
+</section>
+
 
     <!-- WORKS -->
     <section class="section works" id="works">
@@ -133,6 +175,49 @@
           </div>
         </article>
 
+        <!-- NOCTRA -->
+        <article class="project-card" data-project="noctra">
+          <a class="project-link" href="./NOCTRA/index.html" target="_blank" rel="noopener noreferrer">
+            <div class="project-image noctra-image">
+              <div class="project-overlay">
+                <span>ОТКРЫТЬ ПРОЕКТ</span><span>↗</span>
+              </div>
+
+              <div class="noctra-preview">
+                <span class="noctra-label">PARFUM / COLLECTION 01</span>
+                <span class="noctra-wordmark">NOCTRA</span>
+                <span class="noctra-caption">PERFUME FOR THE HOURS AFTER MIDNIGHT</span>
+              </div>
+            </div>
+          </a>
+
+          <div class="project-info">
+            <div>
+              <h3>NOCTRA</h3>
+              <span>Парфюмерный бренд / 3D Experience</span>
+           <button class="case-button" data-open-case="noctra">О проекте ↗</button>
+            </div>
+            <span class="project-number">03 ↗</span>
+          </div>
+        </article>
+        <!-- BIG BRO -->
+        <article class="project-card" data-project="bigbro">
+          <a class="project-link" href="./BIG BRO/index.html" target="_blank" rel="noopener noreferrer">
+            <div class="project-image bigbro-image">
+              <div class="project-overlay">
+                <span>ОТКРЫТЬ ПРОЕКТ</span><span>↗</span>
+              </div>
+              <img src="./bigbro-preview.png" alt="BIG BRO — концепт сайта">
+            </div>
+          </a>
+          <div class="project-info">
+            <div>
+              <h3>BIG BRO</h3>
+              <span>Барбершопы / Концепт сайта</span>
+            </div>
+            <button class="case-button" data-open-case="bigbro">О проекте ↗</button>
+          </div>
+        </article>
       </div>
     </section>
 
@@ -230,7 +315,7 @@
         <aside class="calculator-result">
           <span class="eyebrow">ESTIMATED PROJECT PRICE</span>
           <p>Предварительная стоимость</p>
-          <div class="calc-price" id="calcPrice">от 8 000 ₽</div>
+          <div class="calc-price" id="calcPrice">от 5 000 ₽</div>
           <span class="calc-note">Итоговая стоимость зависит от сложности проекта.</span>
           <button type="button" class="button button-light" id="useEstimate">Обсудить проект ↗</button>
         </aside>
@@ -338,5 +423,30 @@
     </div>
   </div>
 
+
+  <!-- LIVING WALLPAPER -->
+  <div class="living-wallpaper" aria-hidden="true">
+    <div class="wallpaper-noise"></div>
+    <div class="wallpaper-grid"></div>
+    <div class="wallpaper-cloud cloud-one"></div>
+    <div class="wallpaper-cloud cloud-two"></div>
+    <div class="wallpaper-cloud cloud-three"></div>
+    <div class="wallpaper-orb orb-one"></div>
+    <div class="wallpaper-orb orb-two"></div>
+    <div class="wallpaper-light"></div>
+    <div class="wallpaper-vignette"></div>
+  </div>
+
+  <!-- SHOOTING STARS -->
+  <div class="shooting-stars" aria-hidden="true">
+    <span></span><span></span>
+    <span></span><span></span>
+    <span></span><span></span>
+    <span></span><span></span>
+  </div>
+<button class="back-to-top" id="backToTop" aria-label="Наверх">
+  ↑
+</button>
 </body>
 </html>
+

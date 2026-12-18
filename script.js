@@ -9,21 +9,29 @@
 const menuToggle = document.getElementById("menuToggle");
 const nav = document.getElementById("nav");
 
+function closeMenu() {
+  if (!menuToggle || !nav) return;
+
+  nav.classList.remove("open");
+  menuToggle.textContent = "☰";
+  menuToggle.setAttribute("aria-label", "Открыть меню");
+  menuToggle.setAttribute("aria-expanded", "false");
+}
+
 if (menuToggle && nav) {
   menuToggle.addEventListener("click", () => {
     const isOpen = nav.classList.toggle("open");
 
     menuToggle.textContent = isOpen ? "✕" : "☰";
-    menuToggle.setAttribute("aria-label", isOpen ? "Закрыть меню" : "Открыть меню");
+    menuToggle.setAttribute(
+      "aria-label",
+      isOpen ? "Закрыть меню" : "Открыть меню"
+    );
     menuToggle.setAttribute("aria-expanded", String(isOpen));
   });
 
   nav.querySelectorAll("a").forEach(link => {
-    link.addEventListener("click", () => {
-      nav.classList.remove("open");
-      menuToggle.textContent = "☰";
-      menuToggle.setAttribute("aria-expanded", "false");
-    });
+    link.addEventListener("click", closeMenu);
   });
 
   document.addEventListener("click", event => {
@@ -32,15 +40,24 @@ if (menuToggle && nav) {
       !nav.contains(event.target) &&
       !menuToggle.contains(event.target)
     ) {
-      nav.classList.remove("open");
-      menuToggle.textContent = "☰";
-      menuToggle.setAttribute("aria-expanded", "false");
+      closeMenu();
     }
+  });
+
+  document.addEventListener("keydown", event => {
+    if (event.key === "Escape") closeMenu();
   });
 }
 
 
-// 2. AMBIENT 3D PHONE
+// 2. ACCESSIBILITY / MOTION
+
+const prefersReducedMotion = window.matchMedia(
+  "(prefers-reduced-motion: reduce)"
+).matches;
+
+
+// 3. AMBIENT 3D PHONE
 
 const device = document.querySelector(".ambient-device");
 
@@ -55,10 +72,24 @@ const scenes = [
 function updateScene() {
   if (!device) return;
 
-  const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
-  const progress = maxScroll > 0 ? window.scrollY / maxScroll : 0;
-  const position = progress * (scenes.length - 1);
+  if (prefersReducedMotion) {
+    device.style.setProperty("--device-x", "25vw");
+    device.style.setProperty("--device-y", "0vh");
+    device.style.setProperty("--device-rx", "7deg");
+    device.style.setProperty("--device-ry", "-24deg");
+    device.style.setProperty("--device-rz", "-10deg");
+    device.style.setProperty("--device-scale", ".9");
+    return;
+  }
 
+  const maxScroll =
+    document.documentElement.scrollHeight - window.innerHeight;
+
+  const progress = maxScroll > 0
+    ? Math.max(0, Math.min(1, window.scrollY / maxScroll))
+    : 0;
+
+  const position = progress * (scenes.length - 1);
   const index = Math.floor(position);
   const nextIndex = Math.min(index + 1, scenes.length - 1);
   const mix = position - index;
@@ -66,27 +97,32 @@ function updateScene() {
   const current = scenes[index];
   const next = scenes[nextIndex];
 
-  function interpolate(a, b) {
-    return a + (b - a) * mix;
-  }
+  const interpolate = (a, b) => a + (b - a) * mix;
+  const number = value => parseFloat(value);
+  const viewportX = value => number(value) * window.innerWidth / 100;
+  const viewportY = value => number(value) * window.innerHeight / 100;
 
-  function degrees(value) {
-    return parseFloat(value);
-  }
+  device.style.setProperty(
+    "--device-x",
+    `${interpolate(viewportX(current.x), viewportX(next.x))}px`
+  );
 
-  function viewport(value) {
-    return parseFloat(value) * window.innerWidth / 100;
-  }
+  device.style.setProperty(
+    "--device-y",
+    `${interpolate(viewportY(current.y), viewportY(next.y))}px`
+  );
 
-  const x = interpolate(viewport(current.x), viewport(next.x));
-  const y = interpolate(parseFloat(current.y) * window.innerHeight / 100, parseFloat(next.y) * window.innerHeight / 100);
+  ["rx", "ry", "rz"].forEach(axis => {
+    device.style.setProperty(
+      `--device-${axis}`,
+      `${interpolate(number(current[axis]), number(next[axis]))}deg`
+    );
+  });
 
-  device.style.setProperty("--device-x", `${x}px`);
-  device.style.setProperty("--device-y", `${y}px`);
-  device.style.setProperty("--device-rx", `${interpolate(degrees(current.rx), degrees(next.rx))}deg`);
-  device.style.setProperty("--device-ry", `${interpolate(degrees(current.ry), degrees(next.ry))}deg`);
-  device.style.setProperty("--device-rz", `${interpolate(degrees(current.rz), degrees(next.rz))}deg`);
-  device.style.setProperty("--device-scale", interpolate(current.scale, next.scale));
+  device.style.setProperty(
+    "--device-scale",
+    interpolate(current.scale, next.scale)
+  );
 }
 
 let sceneFrame = false;
@@ -107,35 +143,39 @@ window.addEventListener("resize", requestSceneUpdate);
 updateScene();
 
 
-// 3. REVEAL ANIMATIONS
+// 4. REVEAL ANIMATIONS
 
 const revealElements = document.querySelectorAll(
-  ".section-heading, .project-card, .service, .calculator-panel, .calculator-result, .process-step, .about h2, .request-form, .contact h2"
+  ".section-heading, .project-card, .service, " +
+  ".calculator-panel, .calculator-result, .process-step, " +
+  ".about h2, .request-form, .contact h2"
 );
 
-const prefersReducedMotion = window.matchMedia(
-  "(prefers-reduced-motion: reduce)"
-).matches;
-
 if (prefersReducedMotion || !("IntersectionObserver" in window)) {
-  revealElements.forEach(element => element.classList.add("visible"));
+  revealElements.forEach(element => {
+    element.classList.add("visible");
+  });
 } else {
-  revealElements.forEach(element => element.classList.add("reveal"));
+  revealElements.forEach(element => {
+    element.classList.add("reveal");
+  });
 
   const revealObserver = new IntersectionObserver(entries => {
     entries.forEach(entry => {
-      if (entry.isIntersecting) {
-        entry.target.classList.add("visible");
-        revealObserver.unobserve(entry.target);
-      }
+      if (!entry.isIntersecting) return;
+
+      entry.target.classList.add("visible");
+      revealObserver.unobserve(entry.target);
     });
   }, { threshold: 0.12 });
 
-  revealElements.forEach(element => revealObserver.observe(element));
+  revealElements.forEach(element => {
+    revealObserver.observe(element);
+  });
 }
 
 
-// 4. PRICE CALCULATOR
+// 5. PRICE CALCULATOR
 
 const priceElement = document.getElementById("calcPrice");
 const pageCountElement = document.getElementById("pagesCount");
@@ -144,36 +184,51 @@ const pagesPlus = document.getElementById("pagesPlus");
 
 let pageCount = 1;
 
+// Начальная цена синхронизирована с HTML: от 8 000 ₽.
 const basePrices = {
   landing: 5000,
   business: 9000,
-  shop: 16000,
-  custom: 20000
+  shop: 15000,
+  custom: 18000
 };
 
 const extraPrices = {
-  animation: 1500,
-  form: 1000,
-  catalog: 2500,
-  booking: 2000
+  animation: 700,
+  form: 500,
+  catalog: 1500,
+  booking: 1500
+};
+
+const typeNames = {
+  landing: "Лендинг",
+  business: "Сайт компании",
+  shop: "Интернет-магазин",
+  custom: "Индивидуальный проект"
 };
 
 function getSelectedType() {
-  return document.querySelector('input[name="siteType"]:checked')?.value || "landing";
+  return document.querySelector(
+    'input[name="siteType"]:checked'
+  )?.value || "landing";
+}
+
+function getSelectedExtras() {
+  return [...document.querySelectorAll(".calc-extras input:checked")];
 }
 
 function calculatePrice() {
   const type = getSelectedType();
-  let total = basePrices[type] || 8000;
+  let total = basePrices[type] ?? basePrices.landing;
 
   total += Math.max(0, pageCount - 1) * 2000;
 
-  document.querySelectorAll(".calc-extras input:checked").forEach(input => {
+  getSelectedExtras().forEach(input => {
     total += extraPrices[input.value] || 0;
   });
 
   if (priceElement) {
-    priceElement.textContent = `от ${total.toLocaleString("ru-RU")} ₽`;
+    priceElement.textContent =
+      `от ${total.toLocaleString("ru-RU")} ₽`;
   }
 
   document.querySelectorAll(".calc-option").forEach(option => {
@@ -191,6 +246,9 @@ function updatePages(value) {
     pageCountElement.textContent = pageCount;
   }
 
+  if (pagesMinus) pagesMinus.disabled = pageCount <= 1;
+  if (pagesPlus) pagesPlus.disabled = pageCount >= 20;
+
   calculatePrice();
 }
 
@@ -202,26 +260,25 @@ document.querySelectorAll(".calc-extras input").forEach(input => {
   input.addEventListener("change", calculatePrice);
 });
 
-pagesMinus?.addEventListener("click", () => updatePages(pageCount - 1));
-pagesPlus?.addEventListener("click", () => updatePages(pageCount + 1));
+pagesMinus?.addEventListener("click", () => {
+  updatePages(pageCount - 1);
+});
 
-calculatePrice();
+pagesPlus?.addEventListener("click", () => {
+  updatePages(pageCount + 1);
+});
+
+updatePages(1);
 
 
-// 5. ESTIMATE TO TELEGRAM
+// 6. TELEGRAM ESTIMATE
 
 const estimateButton = document.getElementById("useEstimate");
 
 estimateButton?.addEventListener("click", () => {
-  const typeNames = {
-    landing: "Лендинг",
-    business: "Сайт компании",
-    shop: "Интернет-магазин",
-    custom: "Индивидуальный проект"
-  };
-
-  const extras = [...document.querySelectorAll(".calc-extras input:checked")]
-    .map(input => input.parentElement.textContent.trim());
+  const extras = getSelectedExtras().map(input => {
+    return input.parentElement.textContent.trim();
+  });
 
   const price = calculatePrice();
 
@@ -230,7 +287,9 @@ estimateButton?.addEventListener("click", () => {
     "",
     `Тип проекта: ${typeNames[getSelectedType()]}`,
     `Количество страниц: ${pageCount}`,
-    `Дополнительные функции: ${extras.length ? extras.join(", ") : "Не выбраны"}`,
+    `Дополнительные функции: ${
+      extras.length ? extras.join(", ") : "Не выбраны"
+    }`,
     `Предварительная стоимость: от ${price.toLocaleString("ru-RU")} ₽`
   ].join("\n");
 
@@ -242,7 +301,7 @@ estimateButton?.addEventListener("click", () => {
 });
 
 
-// 6. SMART REQUEST FORM
+// 7. SMART REQUEST FORM
 
 const requestForm = document.getElementById("requestForm");
 const formMessage = document.getElementById("formMessage");
@@ -250,9 +309,9 @@ const formMessage = document.getElementById("formMessage");
 requestForm?.addEventListener("submit", event => {
   event.preventDefault();
 
-  const name = document.getElementById("clientName").value.trim();
-  const type = document.getElementById("requestType").value;
-  const details = document.getElementById("requestDetails").value.trim();
+  const name = document.getElementById("clientName")?.value.trim();
+  const type = document.getElementById("requestType")?.value;
+  const details = document.getElementById("requestDetails")?.value.trim();
 
   if (!name || !type) return;
 
@@ -265,7 +324,8 @@ requestForm?.addEventListener("submit", event => {
   ].join("\n");
 
   if (formMessage) {
-    formMessage.textContent = "Открываем Telegram с вашей заявкой...";
+    formMessage.textContent =
+      "Открываем Telegram с подготовленной заявкой...";
   }
 
   window.open(
@@ -276,7 +336,7 @@ requestForm?.addEventListener("submit", event => {
 });
 
 
-// 7. INTERACTIVE PROCESS
+// 8. INTERACTIVE PROCESS
 
 const processSteps = document.querySelectorAll(".process-step");
 const processDescription = document.getElementById("processDescription");
@@ -285,32 +345,44 @@ const processTexts = [
   "Вы рассказываете о своей идее, а мы уточняем цели и задачи будущего сайта.",
   "Обсуждаем стиль, структуру, необходимые функции и согласуем основные детали.",
   "Разрабатываем визуальную концепцию и продумываем удобство взаимодействия.",
-  "Собираем страницы, добавляем функции, адаптируем сайт под разные устройства.",
+  "Собираем страницы, добавляем функции и адаптируем сайт под разные устройства.",
   "Проверяем результат, исправляем недочёты и передаём готовый сайт."
 ];
 
+function activateProcessStep(index) {
+  processSteps.forEach((step, stepIndex) => {
+    const active = stepIndex === index;
+
+    step.classList.toggle("active", active);
+    step.setAttribute("aria-pressed", String(active));
+  });
+
+  if (!processDescription) return;
+
+  const number = document.createElement("span");
+  number.textContent = `ЭТАП 0${index + 1}`;
+
+  const description = document.createElement("p");
+  description.textContent = processTexts[index];
+
+  processDescription.replaceChildren(number, description);
+}
+
 processSteps.forEach((step, index) => {
   step.addEventListener("click", () => {
-    processSteps.forEach(item => item.classList.remove("active"));
-    step.classList.add("active");
-
-    if (processDescription) {
-      processDescription.innerHTML = `
-        <span>ЭТАП 0${index + 1}</span>
-        <p>${processTexts[index]}</p>
-      `;
-    }
+    activateProcessStep(index);
   });
 });
 
 
-// 8. PROJECT CASES
+// 9. PROJECT CASES
 
 const cases = {
   sorrel: {
     category: "COFFEE SHOP / WEB DESIGN",
     title: "Sorrel.",
-    description: "Концептуальный сайт кофейни с акцентом на атмосферу, визуальную подачу и удобное знакомство с заведением.",
+    description:
+      "Концептуальный сайт кофейни с акцентом на атмосферу, визуальную подачу и удобное знакомство с заведением.",
     details: [
       ["Направление", "Кофейня и гастрономия"],
       ["Стиль", "Тёплый, современный"],
@@ -319,10 +391,12 @@ const cases = {
     ],
     url: "./Sorrel/index.html"
   },
+
   blackline: {
     category: "BARBERSHOP / WEB DESIGN",
     title: "BLACKLINE.",
-    description: "Строгий сайт барбершопа с контрастной визуальной системой, выразительной типографикой и акцентом на характер бренда.",
+    description:
+      "Строгий сайт барбершопа с контрастной визуальной системой, выразительной типографикой и акцентом на характер бренда.",
     details: [
       ["Направление", "Барбершоп"],
       ["Стиль", "Тёмный, минималистичный"],
@@ -330,6 +404,35 @@ const cases = {
       ["Фокус", "Атмосфера и структура"]
     ],
     url: "./BLACKLINE/index.html"
+  },
+
+  noctra: {
+    category: "PERFUME BRAND / 3D EXPERIENCE",
+    title: "NOCTRA.",
+    description:
+      "Цифровой опыт для нишевого парфюмерного бренда. Проект сочетает выразительную визуальную подачу, 3D-флакон и атмосферу коллекции.",
+    details: [
+      ["Направление", "Парфюмерный бренд"],
+      ["Стиль", "Тёмный, кинематографичный"],
+      ["Задача", "Создать цифровой образ бренда"],
+      ["Фокус", "3D, анимация и атмосфера"]
+    ],
+    url: "./NOCTRA/index.html"
+  },
+
+  bigbro: {
+    category: "BARBERSHOP NETWORK / WEB DESIGN",
+    title: "BIG BRO.",
+    description:
+      "Концепция цифровой платформы для сети мужских парикмахерских. Проект объединяет фирменную подачу, поиск филиалов и удобную систему записи.",
+    details: [
+      ["Направление", "Сеть барбершопов"],
+      ["Стиль", "Тёмный, премиальный"],
+      ["Задача", "Представить сеть и филиалы"],
+      ["Фокус", "Поиск городов и онлайн-запись"],
+      ["Статус", "Независимая концепция"]
+    ],
+    url: "./BIG BRO/index.html"
   }
 };
 
@@ -339,33 +442,61 @@ const caseCategory = document.getElementById("caseCategory");
 const caseDescription = document.getElementById("caseDescription");
 const caseDetails = document.getElementById("caseDetails");
 const caseVisit = document.getElementById("caseVisit");
+const caseClose = document.querySelector(".case-close");
+
+let lastFocusedElement = null;
 
 function openCase(key) {
   const project = cases[key];
 
-  if (!project || !caseModal) return;
+  if (
+    !project ||
+    !caseModal ||
+    !caseTitle ||
+    !caseCategory ||
+    !caseDescription ||
+    !caseDetails ||
+    !caseVisit
+  ) return;
+
+  lastFocusedElement = document.activeElement;
 
   caseCategory.textContent = project.category;
   caseTitle.textContent = project.title;
   caseDescription.textContent = project.description;
   caseVisit.href = project.url;
 
-  caseDetails.innerHTML = project.details.map(item => `
-    <div class="case-detail">
-      <strong>${item[0]}</strong>
-      <span>${item[1]}</span>
-    </div>
-  `).join("");
+  caseDetails.replaceChildren();
+
+  project.details.forEach(([label, value]) => {
+    const item = document.createElement("div");
+    item.className = "case-detail";
+
+    const strong = document.createElement("strong");
+    strong.textContent = label;
+
+    const span = document.createElement("span");
+    span.textContent = value;
+
+    item.append(strong, span);
+    caseDetails.appendChild(item);
+  });
 
   caseModal.classList.add("open");
   caseModal.setAttribute("aria-hidden", "false");
   document.body.style.overflow = "hidden";
+
+  caseClose?.focus();
 }
 
 function closeCase() {
-  caseModal?.classList.remove("open");
-  caseModal?.setAttribute("aria-hidden", "true");
+  if (!caseModal?.classList.contains("open")) return;
+
+  caseModal.classList.remove("open");
+  caseModal.setAttribute("aria-hidden", "true");
   document.body.style.overflow = "";
+
+  lastFocusedElement?.focus();
 }
 
 document.querySelectorAll("[data-open-case]").forEach(button => {
@@ -379,40 +510,176 @@ document.querySelectorAll("[data-close-case]").forEach(button => {
 });
 
 document.addEventListener("keydown", event => {
-  if (event.key === "Escape") {
-    closeCase();
+  if (event.key === "Escape") closeCase();
+
+  if (
+    event.key === "Tab" &&
+    caseModal?.classList.contains("open")
+  ) {
+    const focusable = caseModal.querySelectorAll(
+      'a[href], button:not([disabled]), input, select, textarea, [tabindex]:not([tabindex="-1"])'
+    );
+
+    if (!focusable.length) return;
+
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
+    }
   }
 });
 
 
-// 9. MAGNETIC BUTTON EFFECT
 
-const magneticButtons = document.querySelectorAll(
-  ".button, .header-cta, .case-button"
-);
+// 10. INTERACTIVE MOTION UPGRADE V4.1
 
-magneticButtons.forEach(button => {
-  button.addEventListener("mousemove", event => {
-    if (window.innerWidth <= 650) return;
+if (!prefersReducedMotion) {
 
-    const rect = button.getBoundingClientRect();
-    const x = event.clientX - rect.left - rect.width / 2;
-    const y = event.clientY - rect.top - rect.height / 2;
+  // CURSOR SPOTLIGHT
 
-    button.style.transform = `translate(${x * 0.08}px, ${y * 0.12}px)`;
+  const spotlight = document.createElement("div");
+  spotlight.className = "cursor-spotlight";
+  document.body.appendChild(spotlight);
+
+  let pointerFrame = false;
+  let pointerX = -1000;
+  let pointerY = -1000;
+
+  document.addEventListener("pointermove", event => {
+    if (event.pointerType !== "mouse") return;
+
+    pointerX = event.clientX;
+    pointerY = event.clientY;
+
+    if (pointerFrame) return;
+    pointerFrame = true;
+
+    requestAnimationFrame(() => {
+      spotlight.style.setProperty("--pointer-x", `${pointerX}px`);
+      spotlight.style.setProperty("--pointer-y", `${pointerY}px`);
+      pointerFrame = false;
+    });
+  }, { passive: true });
+
+  // SCROLL PROGRESS
+
+  const progressBar = document.createElement("div");
+  progressBar.className = "scroll-progress";
+  document.body.appendChild(progressBar);
+
+  let progressFrame = false;
+
+  function updateScrollProgress() {
+    if (progressFrame) return;
+    progressFrame = true;
+
+    requestAnimationFrame(() => {
+      const maxScroll =
+        document.documentElement.scrollHeight - window.innerHeight;
+
+      const progress = maxScroll > 0
+        ? Math.min(1, window.scrollY / maxScroll)
+        : 0;
+
+      progressBar.style.transform = `scaleX(${progress})`;
+      progressFrame = false;
+    });
+  }
+
+  window.addEventListener("scroll", updateScrollProgress, {
+    passive: true
   });
 
-  button.addEventListener("mouseleave", () => {
-    button.style.transform = "";
+  window.addEventListener("resize", updateScrollProgress);
+  updateScrollProgress();
+
+  // MAGNETIC BUTTONS
+
+  document.querySelectorAll(
+    ".button, .header-cta, .case-button"
+  ).forEach(button => {
+
+    button.addEventListener("pointermove", event => {
+      if (event.pointerType !== "mouse" || window.innerWidth <= 650) return;
+
+      const rect = button.getBoundingClientRect();
+      const x = event.clientX - rect.left - rect.width / 2;
+      const y = event.clientY - rect.top - rect.height / 2;
+
+      button.style.translate =
+        `${x * 0.06}px ${y * 0.08}px`;
+    });
+
+    button.addEventListener("pointerleave", () => {
+      button.style.translate = "";
+    });
   });
-});
+
+  // 3D PROJECT TILT + IMAGE PARALLAX
+
+  if (window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
+
+    document.querySelectorAll(".project-card").forEach(card => {
+
+      const link = card.querySelector(".project-link");
+      const image = link?.querySelector("img");
+
+      if (!link) return;
+
+      link.addEventListener("pointermove", event => {
+        const rect = link.getBoundingClientRect();
+
+        const x = (event.clientX - rect.left) / rect.width;
+        const y = (event.clientY - rect.top) / rect.height;
+
+        const rotateY = (x - 0.5) * 9;
+        const rotateX = (0.5 - y) * 9;
+
+        link.style.transform =
+          `perspective(1100px) rotateX(${rotateX}deg) rotateY(${rotateY}deg)`;
+
+        link.style.setProperty("--shine-x", `${x * 100}%`);
+        link.style.setProperty("--shine-y", `${y * 100}%`);
+
+        if (image) {
+          image.style.setProperty(
+            "--image-x",
+            `${(x - 0.5) * -12}px`
+          );
+
+          image.style.setProperty(
+            "--image-y",
+            `${(y - 0.5) * -12}px`
+          );
+        }
+      });
+
+      link.addEventListener("pointerleave", () => {
+        link.style.transform = "";
+
+        if (image) {
+          image.style.setProperty("--image-x", "0px");
+          image.style.setProperty("--image-y", "0px");
+        }
+      });
+    });
+  }
+}
 
 
-// 10. SMOOTH ANCHOR NAVIGATION
+
+// 11. SMOOTH ANCHOR NAVIGATION
 
 document.querySelectorAll('a[href^="#"]').forEach(link => {
   link.addEventListener("click", event => {
-    const target = document.querySelector(link.getAttribute("href"));
+    const selector = link.getAttribute("href");
+    const target = selector && document.querySelector(selector);
 
     if (!target) return;
 
@@ -425,4 +692,63 @@ document.querySelectorAll('a[href^="#"]').forEach(link => {
   });
 });
 
-console.log("FORM Studio loaded successfully.");
+console.log("FORM Studio initialized.");
+
+/* ========================================
+   LIVING WALLPAPER — CURSOR LIGHT
+======================================== */
+
+const wallpaper = document.querySelector(".living-wallpaper");
+
+if (
+  wallpaper &&
+  !prefersReducedMotion &&
+  window.matchMedia("(hover: hover) and (pointer: fine)").matches
+) {
+  let wallpaperFrame = false;
+  let wallX = 50;
+  let wallY = 45;
+
+  document.addEventListener("pointermove", event => {
+    if (event.pointerType !== "mouse") return;
+
+    wallX = event.clientX / window.innerWidth * 100;
+    wallY = event.clientY / window.innerHeight * 100;
+
+    if (wallpaperFrame) return;
+
+    wallpaperFrame = true;
+
+    requestAnimationFrame(() => {
+      wallpaper.style.setProperty("--wall-x", `${wallX}%`);
+      wallpaper.style.setProperty("--wall-y", `${wallY}%`);
+      wallpaperFrame = false;
+    });
+  }, { passive: true });
+}// BACK TO TOP
+
+const backToTop = document.getElementById("backToTop");
+
+if (backToTop) {
+  const updateBackToTop = () => {
+    backToTop.classList.toggle(
+      "visible",
+      window.scrollY > 400
+    );
+  };
+
+  window.addEventListener("scroll", updateBackToTop, {
+    passive: true
+  });
+
+  backToTop.addEventListener("click", (event) => {
+    event.preventDefault();
+
+    window.scrollTo({
+      top: 0,
+      behavior: "smooth"
+    });
+  });
+
+  updateBackToTop();
+}
